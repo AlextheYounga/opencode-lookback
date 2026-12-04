@@ -19,9 +19,17 @@ describe("renderTranscript", () => {
   })
 
   test("rejects rows without a supported role and text", () => {
-    assert.throws(
-      () => renderTranscript([{ role: "tool", text: "Result" }]),
-      { message: "Invalid message row at index 0" },
-    )
+    for (const row of [
+      { role: "tool", text: "Result" },
+      { role: "toString", text: "Result" },
+      { role: "constructor", text: "Result" },
+      { role: "__proto__", text: "Result" },
+      { role: "user", text: 42 },
+    ]) {
+      assert.throws(
+        () => renderTranscript([row]),
+        { message: "Invalid message row at index 0" },
+      )
+    }
   })
 })

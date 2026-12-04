@@ -17,7 +17,13 @@ test("returns raw selected values only when requested", () => {
 })
 
 test("preserves unfamiliar shapes and non-text values as compact tables", () => {
-  for (const sql of ["SELECT 42 AS text", "SELECT 'tool' AS role, 'hello' AS text"]) {
+  for (const sql of [
+    "SELECT 42 AS text",
+    "SELECT 'tool' AS role, 'hello' AS text",
+    "SELECT 'toString' AS role, 'hello' AS text",
+    "SELECT 'first' AS text, 'second' AS text",
+    "SELECT 'user' AS role, 'hello' AS text UNION ALL SELECT 'tool', 'output'",
+  ]) {
     const result = runDb(sql)
     assert.equal(result.status, 0, result.stderr)
     assert.ok(Array.isArray(JSON.parse(result.stdout).rows))

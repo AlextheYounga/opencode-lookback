@@ -13,7 +13,8 @@ know, and restraint, which most tools lack.
 
 ## Install
 
-You need a Node.js version with `node:sqlite`. That's the whole stack. No Bun,
+You need Node.js **24.12+** (on 25.x, **25.1+**) for SQLite authorization and
+defensive mode. That's the whole stack. No Bun,
 no native builds, no dependencies doing work the platform already does.
 
 ```sh
@@ -125,6 +126,44 @@ And when output is clipped, the tool says so — with `nextOffset` and
 `clippedCells` telling you exactly how to continue. Silent truncation is a
 lie. We don't lie.
 
+Complete values are preserved whenever they fit. If the first row is too large,
+text cells are shortened to fit the response budget; subsequent rows that don't
+fit are omitted. Keep source IDs in your projection so clipped text can be
+retrieved with `substr()`. `nextOffset` is relative to the current query, not a
+position within clipped text. Prefer stable ID/sequence cursors over OFFSET
+when history can change during paging.
+
+Safe SQLite integers remain JSON numbers. Integers outside JavaScript's safe
+range are exact decimal strings, never rounded. BLOBs are base64 strings.
+
+## Query deadlines
+
+Every CLI query has a **10-second deadline**, including query-process startup
+and serialization. This covers SQLite work before the first row, such as sorts
+and aggregates. On expiry the process is killed, no partial result is printed,
+and the command exits unsuccessfully.
+
+```sh
+opencode-context db "SELECT count(*) FROM session_message" --timeout-ms 30000
+```
+
+`--timeout-ms` accepts 1–600,000 milliseconds. Output limits do not cap SQLite's
+memory use or the allocation of a single large expression; keep queries selective.
+The synchronous JavaScript `executeReadQuery()` API does **not** impose a deadline.
+Its callback receives SQLite INTEGER values as BigInts; the serializer handles
+safe-number conversion and exact decimal strings at the output boundary.
+
+## Retrieval recipes
+
+The [agent skill](skills/opencode-context/SKILL.md) includes tested SQL recipes
+for legacy history and V2 user/assistant text, worktree scoping, and expansion
+into neighboring messages. Inspect your schema first, then edit the literals
+in the recipe and pipe it into `opencode-context db`.
+
+This CLI complements [context-mode](https://github.com/mksglu/context-mode): it
+queries existing OpenCode history directly. It does not intercept tool output,
+maintain a search index, or automatically restore state after compaction.
+
 ## Database selection
 
 Resolution order: `--database PATH`, then `OPENCODE_DB_PATH`, then
@@ -149,11 +188,13 @@ conversations tell you to do.
 ## Development
 
 ```sh
+npm ci
 npm test
 ```
 
-Node's built-in test runner. The fixture is private and ignored — your real
-history is never a test target.
+Node's built-in test runner. Tests generate isolated synthetic databases with
+legacy and V2 messages, text/reasoning/tool entries, and restricted tables.
+No private fixture or real conversation history is required or read.
 
 Going further:
 

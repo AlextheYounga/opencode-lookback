@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process"
 import { resolve } from "node:path"
 
-export const fixturePath = resolve("fixtures/private/opencode-test.db")
+import { fixturePath } from "./synthetic-fixture.js"
+export { fixturePath }
 const cliPath = resolve("src/cli.js")
 
 export function runDb(sql, options = {}) {
@@ -15,6 +16,7 @@ export function runDb(sql, options = {}) {
       OPENCODE_DB_PATH: options.database ?? fixturePath,
     },
     maxBuffer: 10 * 1024 * 1024,
+    timeout: 15000,
   })
 
   return {

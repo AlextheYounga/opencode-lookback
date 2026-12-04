@@ -16,6 +16,10 @@ const restrictedTables = new Set([
 ])
 
 export function executeReadQuery(databasePath, sql, consume) {
+  if (typeof DatabaseSync.prototype.enableDefensive !== "function"
+    || typeof DatabaseSync.prototype.setAuthorizer !== "function") {
+    throw new Error("opencode-context requires Node.js 24.12+ (25.x requires 25.1+)")
+  }
   if (typeof sql !== "string" || sql.trim() === "") {
     throw new Error("SQL query must not be empty")
   }
@@ -36,6 +40,7 @@ export function executeReadQuery(databasePath, sql, consume) {
 
   try {
     const statement = database.prepare(sql)
+    statement.setReadBigInts(true)
     const columns = statement.columns().map(({ name }) => name)
     statement.setReturnArrays(true)
     const rows = statement.iterate()

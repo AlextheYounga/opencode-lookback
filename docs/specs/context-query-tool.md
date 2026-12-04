@@ -18,9 +18,10 @@ are compact, faithful to the query, and bounded across the complete response.
 schema or records but cannot change database contents, schema, attached
 databases, or connection-persistent state.
 
-**Compact table:** A lossless representation of arbitrary query results that
-emits column names once, preserves SQLite value types, and preserves requested
-row and column order.
+**Compact table:** A representation of arbitrary query results that emits
+column names once and preserves requested row and column order. Safe integers
+are numbers; integers outside JavaScript's safe range are exact decimal strings.
+BLOBs are base64 strings. Explicit truncation may shorten text or omit rows.
 
 **Conversation rendering:** The default representation of recognizable selected
 conversation rows that retains speaker boundaries and message text while
@@ -47,7 +48,8 @@ and column names/types rather than raw DDL; query `sqlite_schema.sql` for full
 constraints and indexes. The command may use schema guidance supplied by a skill or CLI
 help, but it does not prescribe an agent's search sequence.
 
-The verification fixture contains only selected local conversation records.
+The verification fixture is generated from synthetic legacy and V2 records,
+including user/assistant text, reasoning/tool entries, and a restricted table.
 Tests that attempt mutation operate on a disposable copy. The live OpenCode
 database is never a test target.
 
@@ -81,7 +83,8 @@ Examples:
 
 ### Returns faithful token-efficient output
 
-Compact tables preserve selected values, SQLite types, aliases, and ordering.
+Compact tables preserve selected values, aliases, and ordering, subject to the
+documented large-integer/BLOB encodings and explicit response truncation.
 Automatic conversation rendering preserves message text and speaker boundaries
 while omitting unrequested raw-record metadata, and uses fewer tokens than the
 equivalent raw JSON database response under the test suite's pinned tokenizer.
@@ -105,6 +108,17 @@ coordinates identify values that need a narrower follow-up query. This bounds
 retained result rows, not SQLite's internal query execution or individual value
 allocations. The CLI's `db schema` helper and bundled `opencode-context` skill
 guide schema discovery and progressive queries without prescribing search SQL.
+
+Values that fit are retained in full, without an independent per-cell quota.
+If the first row is oversized, its text cells are shortened to fit, reserving
+space for truncation metadata. Later rows that exceed the remaining budget are
+omitted rather than shortening already-selected rows to make room.
+
+CLI queries run in a separate process with a default 10,000 ms deadline,
+including startup and serialization. `--timeout-ms` accepts 1–600,000 ms. On
+expiry the child is killed and the CLI returns a nonzero exit status without
+partial stdout. This bounds elapsed execution, not peak memory usage. The
+synchronous JavaScript API remains caller-managed and has no built-in deadline.
 
 Examples:
 
@@ -151,7 +165,7 @@ Rejects: A renamed JSON dump, prose that rewrites source text, missing message c
 
 Rule: #bounds-the-complete-response
 Requirement: Broad reads cannot unexpectedly consume unbounded model context.
-Experiment: Through `opencode-context db`, query a disposable fixture containing enough rows to exceed the response budget and one text value larger than the per-value allowance. Inspect the complete serialized response, then issue a narrower follow-up query using information retained in the truncated result.
+Experiment: Through `opencode-context db`, query a disposable fixture containing enough rows to exceed the response budget and a first text value larger than the complete response budget. Inspect the complete serialized response, then issue a narrower follow-up query using information retained in the truncated result.
 Expected: The complete response stays within its configured budget, distinguishes omitted rows from clipped values, and enables the follow-up query to retrieve specifically omitted content.
 Rejects: Per-row limits that permit an oversized total response, silent omission, malformed clipping, or truncation that leaves no practical refinement path.
 

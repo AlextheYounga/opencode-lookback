@@ -47,6 +47,37 @@ ORDER BY p.time_created, p.id
 LIMIT 8
 ```
 
+## Tested recipes
+
+After checking the schema, edit the literal values in the `parameters` CTE of
+the appropriate recipe and pipe the SQL into `opencode-context db`:
+
+- [search-v2.sql](references/search-v2.sql): user text and assistant text entries,
+  restricted to one session directory. Reasoning, tools, and lifecycle events
+  are excluded. Each assistant entry retains its `content_index`.
+- [window-v2.sql](references/window-v2.sql): one neighboring user/assistant
+  message on either side of the returned `session_id` and `seq`. Uses row
+  positions rather than assuming sequences are contiguous.
+- [search-legacy.sql](references/search-legacy.sql): text parts for user and
+  assistant messages in one session directory, with part IDs for expansion.
+
+The sample directory `/work/main` and session `v2_main` are synthetic examples,
+not local defaults. Substitute real values, escaping SQL quotes by doubling
+them. An exact `directory` filter selects a worktree; use `s.project_id` instead
+when you intentionally want the whole project, including other worktrees.
+
+For stable V2 search continuation, keep the last `time_created`, `message_id`,
+and `content_index` and add a tuple predicate to the final WHERE clause:
+
+```sql
+AND (time_created, message_id, content_index) > (1700000000000, 'msg_last', 2)
+```
+
+Keep the same ascending ORDER BY and LIMIT. Within one session, `(seq, id)` is
+a simpler message cursor; include `content_index` when paging individual text
+entries. For legacy search, use `(p.time_created, p.id)`. Keyset cursors avoid
+OFFSET shifts but do not provide a snapshot if existing rows are edited.
+
 Use SQL aggregates for counts instead of fetching records to count them.
 Use `substr(text, start, length)` to read more of a clipped value. SQL string
 literals escape a quote by doubling it; never interpolate unescaped search text.
@@ -63,6 +94,10 @@ literals escape a quote by doubling it; never interpolate unescaped search text.
   headings. `--format json` is equivalent to `--raw`; truncated JSON uses an envelope.
 - All formats default to 12,000 characters including the output newline.
   `--max-chars N` accepts 300–100,000. Prefer narrowing SQL to increasing it.
+- Values that fit are not clipped to an arbitrary per-cell allowance. An
+  oversized first row has text cells shortened; later rows that don't fit are
+  omitted. Preserve IDs in projections to expand shortened cells precisely.
+- Safe integers are numbers; larger SQLite integers become exact decimal strings.
 - `truncated.rowsOmitted` is a lower bound when `rowsOmittedIsLowerBound` is
   true: reading stops early rather than scanning the full result to count it.
 - `nextOffset` counts returned rows relative to this query. Add it to your
@@ -74,3 +109,7 @@ literals escape a quote by doubling it; never interpolate unescaped search text.
 - Limits bound returned context and retained result rows, not SQLite's internal
   sorting/join work or allocation of a single enormous SQL expression. Keep
   queries selective and project short strings at the database boundary.
+- CLI queries are killed after 10 seconds by default. `--timeout-ms N` accepts
+  1–600,000 ms, including query-process startup and serialization. Prefer a
+  narrower query to a longer deadline. The synchronous JavaScript API has no
+  automatic cancellation.

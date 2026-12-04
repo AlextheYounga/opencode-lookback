@@ -1,5 +1,9 @@
 # OpenCode Simple Context
 
+> Historical investigation notes, including version-specific findings and early
+> design proposals. Current behavior is defined in `README.md` and
+> `docs/specs/context-query-tool.md`; engineering guidance is in `AGENTS.md`.
+
 ## Purpose
 
 Build an OpenCode plugin that lets an agent query OpenCode's SQLite data through a small, read-only tool and receive results optimized for model context rather than for human-facing database administration.

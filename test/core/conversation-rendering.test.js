@@ -14,8 +14,8 @@ test("renders_selected_conversation_text_with_fewer_tokens", () => {
     FROM message m
     JOIN part p ON p.message_id = m.id
     WHERE p.message_id IN (
-      'msg_0f0a7f6fd001y3dCnODoJ3TcNK',
-      'msg_0f0a7f352001dxZOJFMwtltRh3'
+      'legacy_question',
+      'legacy_match'
     )
       AND json_extract(p.data, '$.type') = 'text'
     ORDER BY p.time_created

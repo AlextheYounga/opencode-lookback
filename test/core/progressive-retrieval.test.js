@@ -22,9 +22,9 @@ test("identifies_and_expands_only_relevant_conversation_context", () => {
     columns: ["message_id", "session_id", "excerpt"],
     rows: [
       [
-        "msg_0f0a7f352001dxZOJFMwtltRh3",
-        "ses_f0f711861ffegEgbxfFllJVdoy",
-        "Yes. The useful product may be less “compact SQL output” and more **a semantic renderer for OpenCode records**.\n\nThe pip",
+        "legacy_match",
+        "legacy_main",
+        'A semantic renderer preserves text.\n\nUse "projection-first" queries.',
       ],
     ],
   })
@@ -36,19 +36,19 @@ test("identifies_and_expands_only_relevant_conversation_context", () => {
     columns: ["message_id", "role", "text"],
     rows: [
       [
-        "msg_0f0a7f6fd001y3dCnODoJ3TcNK",
+        "legacy_question",
         "user",
-        "Stripping the unnecessary metadata",
+        'Strip metadata, but keep "quotes".\n\n```sql\nSELECT 1;\n```',
       ],
       [
-        "msg_0f0a7f352001dxZOJFMwtltRh3",
+        "legacy_match",
         "assistant",
-        "Yes. The useful product may be less “compact SQL output” and more **a semantic r",
+        'A semantic renderer preserves text.\n\nUse "projection-first" queries.',
       ],
       [
-        "msg_0f0a858b500177J7hiRFHxQBII",
+        "legacy_neighbor",
         "assistant",
-        "Exactly. The transformation should be **projection-first**: retain only informat",
+        "Expand only the neighboring messages.",
       ],
     ],
   })

@@ -13,7 +13,7 @@ test("limits_oversized_results_and_reports_how_to_continue", () => {
       UNION ALL
       SELECT id + 1 FROM generated WHERE id < 200
     )
-    SELECT id, replace(hex(zeroblob(150)), '00', printf('%03d', id)) AS text
+    SELECT id, replace(hex(zeroblob(1500)), '00', printf('%03d', id)) AS text
     FROM generated
     ORDER BY id
   `

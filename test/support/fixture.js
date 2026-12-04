@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite"
 
-import { fixturePath } from "./db-command.js"
+import { fixturePath } from "./synthetic-fixture.js"
 
 export function readFixture(sql, ...parameters) {
   const database = new DatabaseSync(fixturePath, { readOnly: true })

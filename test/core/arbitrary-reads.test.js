@@ -31,16 +31,16 @@ test("returns_custom_relational_and_json_queries_faithfully", () => {
   assert.deepEqual(projected, {
     columns: ["session_title", "role", "text_length"],
     rows: [
-      ["Token-efficient OpenCode SQLite plugin", "user", 301],
-      ["Token-efficient OpenCode SQLite plugin", "user", 196],
-      ["Token-efficient OpenCode SQLite plugin", "user", 97],
+      ["Context retrieval", "user", 31],
+      ["Context retrieval", "user", 56],
+      ["Context retrieval", "user", 26],
     ],
   })
   assert.deepEqual(aggregated, {
     columns: ["role", "messages"],
     rows: [
-      ["assistant", 26],
-      ["user", 10],
+      ["assistant", 3],
+      ["user", 3],
     ],
   })
   assert.deepEqual(selectedAtRuntime, {

@@ -1,7 +1,7 @@
 {
   "name": "opencode-simple-context",
   "version": "1.0.0",
-  "description": "",
+  "description": "Bounded, read-only OpenCode history queries through a CLI and native server plugin",
   "license": "ISC",
   "author": "",
   "type": "module",
@@ -9,13 +9,28 @@
     "node": "^24.12.0 || >=25.1.0"
   },
   "main": "src/query.js",
+  "exports": {
+    ".": "./src/query.js",
+    "./server": "./src/plugin.js",
+    "./query": "./src/query.js",
+    "./serialize": "./src/serialize.js",
+    "./src/*.js": "./src/*.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "skills"
+  ],
   "bin": {
     "opencode-context": "src/cli.js"
   },
   "scripts": {
-    "test": "node --test test/*.test.js test/core/*.test.js"
+    "test": "node --test test/*.test.js test/core/*.test.js",
+    "test:package": "node test/smoke-package.js"
   },
   "devDependencies": {
+    "@opencode/client": "2.2.6",
+    "@opencode/plugin": "2.2.6",
     "gpt-tokenizer": "4.1.0"
   }
 }

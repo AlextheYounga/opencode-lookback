@@ -1,12 +1,9 @@
 #!/usr/bin/env node
 
 import { readFileSync } from "node:fs"
-import { homedir } from "node:os"
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
-import { spawnSync } from "node:child_process"
-
 import { DEFAULT_MAX_CHARS, MAX_CHARS, OUTPUT_FORMATS } from "./serialize.js"
+import { DEFAULT_TIMEOUT_MS, resolveDatabasePath, SCHEMA_SQL, validateQueryOption } from "./query-options.js"
+import { runQuerySync } from "./query-process.js"
 
 const { version } = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -34,31 +31,12 @@ async function main(args) {
     return
   }
 
-  const sql = parsed.schema
-    ? `SELECT s.name || '(' || group_concat(p.name || ' ' || p.type, ', ') || ')' AS text
-       FROM sqlite_schema s JOIN pragma_table_info(s.name) p
-       WHERE s.type IN ('table', 'view') AND s.name NOT LIKE 'sqlite_%'
-       GROUP BY s.name ORDER BY s.name`
-    : parsed.query ?? readQueryFromStdin()
+  const sql = parsed.schema ? SCHEMA_SQL : parsed.query ?? readQueryFromStdin()
   const [major, minor] = process.versions.node.split(".").map(Number)
   if (major < 24 || (major === 24 && minor < 12) || (major === 25 && minor < 1)) {
     throw new Error("opencode-context requires Node.js 24.12+ (25.x requires 25.1+)")
   }
-  const result = spawnSync(process.execPath, [
-    "--disable-warning=ExperimentalWarning",
-    fileURLToPath(new URL("./query-runner.js", import.meta.url)),
-  ], {
-    input: JSON.stringify({ database: parsed.database, sql, format: parsed.format, maxChars: parsed.maxChars }),
-    encoding: "utf8",
-    timeout: parsed.timeoutMs,
-    maxBuffer: MAX_CHARS * 4 + 1024,
-  })
-  if (result.error?.code === "ETIMEDOUT") {
-    throw new Error(`Query exceeded ${parsed.timeoutMs} ms; narrow the query or increase --timeout-ms`)
-  }
-  if (result.error) throw result.error
-  if (result.status !== 0) throw new Error(result.stderr.trim() || `Query process exited with ${result.signal ?? result.status}`)
-  process.stdout.write(result.stdout)
+  process.stdout.write(runQuerySync({ ...parsed, sql }))
 }
 
 function parseDbArguments(args) {
@@ -66,7 +44,7 @@ function parseDbArguments(args) {
     database: resolveDatabasePath(),
     format: "auto",
     maxChars: DEFAULT_MAX_CHARS,
-    timeoutMs: 10000,
+    timeoutMs: DEFAULT_TIMEOUT_MS,
     path: false,
     schema: false,
     query: undefined,
@@ -91,24 +69,15 @@ function parseDbArguments(args) {
       continue
     }
     if (argument === "--format") {
-      options.format = requiredValue(args, ++index, argument)
-      if (!OUTPUT_FORMATS.includes(options.format)) {
-        throw new Error(`--format must be ${OUTPUT_FORMATS.slice(0, -1).join(", ")}, or ${OUTPUT_FORMATS.at(-1)}`)
-      }
+      options.format = validateQueryOption("format", requiredValue(args, ++index, argument))
       continue
     }
     if (argument === "--max-chars") {
-      options.maxChars = Number(requiredValue(args, ++index, argument))
-      if (!Number.isInteger(options.maxChars) || options.maxChars < 300 || options.maxChars > MAX_CHARS) {
-        throw new Error(`--max-chars must be an integer between 300 and ${MAX_CHARS}`)
-      }
+      options.maxChars = validateQueryOption("maxChars", Number(requiredValue(args, ++index, argument)))
       continue
     }
     if (argument === "--timeout-ms") {
-      options.timeoutMs = Number(requiredValue(args, ++index, argument))
-      if (!Number.isInteger(options.timeoutMs) || options.timeoutMs < 1 || options.timeoutMs > 600000) {
-        throw new Error("--timeout-ms must be an integer between 1 and 600000")
-      }
+      options.timeoutMs = validateQueryOption("timeoutMs", Number(requiredValue(args, ++index, argument)))
       continue
     }
     if (argument.startsWith("-")) throw new Error(`Unknown option: ${argument}`)
@@ -128,12 +97,6 @@ function requiredValue(args, index, option) {
 function readQueryFromStdin() {
   if (process.stdin.isTTY) throw new Error("Provide a SQL query argument or pipe one on stdin")
   return readFileSync(0, "utf8")
-}
-
-function resolveDatabasePath() {
-  if (process.env.OPENCODE_DB_PATH) return process.env.OPENCODE_DB_PATH
-  const data = process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share")
-  return join(data, "opencode", "opencode.db")
 }
 
 function helpText() {

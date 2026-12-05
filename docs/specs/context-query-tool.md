@@ -36,9 +36,18 @@ later result.
 
 ## Scope
 
-The public boundary covered by this specification is the `opencode-context db` command.
+The public boundaries are the `opencode-context db` command and native OpenCode
+server-plugin tools `context_schema` and `context_query`.
 It includes schema inspection, arbitrary read-only SQL, compact tabular output,
 explicit conversation rendering, response-wide limits, and follow-up queries.
+
+The plugin shares the command's read-only gate, output policy, and option bounds.
+Database and Node paths are trusted configuration, not model inputs. History
+reads require the `context_query` permission for the configured database.
+Plugin execution must not block the host event loop; deadlines and cancellation
+terminate the isolated Node query process without returning partial output.
+The bundled skill is registered with the tools. The CLI and synchronous
+JavaScript API remain available; the latter has caller-managed deadlines.
 
 The default output renders a unique string `text` column as Markdown, recognizing
 optional user/assistant `role` values and retaining extra columns as metadata.

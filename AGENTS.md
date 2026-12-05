@@ -1,14 +1,20 @@
 # Project engineering guidance
 
-This is a read-only OpenCode history CLI, not a general context-management
+This is a read-only OpenCode history CLI and server plugin, not a general context-management
 framework. Use `README.md` and `docs/specs/context-query-tool.md` for current
 contracts; `CONTEXT.md` contains historical, version-specific investigation notes.
 
 ## Ownership and placement
 
-- `src/cli.js` owns arguments, database-path resolution, process deadlines, and
-  user-facing command errors. The child-process boundary is necessary to kill
+- `src/cli.js` owns arguments and user-facing command errors.
+- `src/query-options.js` owns shared option validation, defaults, database-path
+  resolution, and schema-discovery SQL.
+- `src/query-process.js` owns child execution, response buffering, and deadlines.
+  The CLI waits synchronously; the plugin waits asynchronously and supports
+  cancellation. The child-process boundary is necessary to kill
   synchronous SQLite work; do not replace it with an in-process timer.
+- `src/plugin.js` owns OpenCode tool/skill registration and history permissions.
+  Never import `query.js` into the plugin host; use an explicit Node child.
 - `src/query-runner.js` is the internal process entry point. Pass only the query,
   database path, and requested output options across stdin. Keep it thin.
 - `src/query.js` owns SQL admission, SQLite authorization, connection lifetime,

@@ -14,8 +14,58 @@ know, and restraint, which most tools lack.
 ## Install
 
 You need Node.js **24.12+** (on 25.x, **25.1+**) for SQLite authorization and
-defensive mode. That's the whole stack. No Bun,
-no native builds, no dependencies doing work the platform already does.
+defensive mode. The query engine uses Node's built-in SQLite, with no native builds.
+
+### OpenCode V2 plugin
+
+This package provides a native server plugin targeting OpenCode **2.2.6** and
+the `@opencode/plugin` 2.2.6 contract. It is not a first-party OpenCode plugin.
+For a local checkout, install dependencies and add the directory to
+`opencode.json(c)`:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/absolute/path/to/opencode-simple-context"]
+}
+```
+
+Once published to npm, the package name can replace the local path:
+`"plugins": ["opencode-simple-context"]`.
+
+The plugin registers `context_schema`, `context_query`, and the bundled
+`opencode-context` skill. Both tools accept `format`, `maxChars`, and `timeoutMs`;
+`context_query` also requires `sql`. They use the same output formats, budgets,
+read-only protections, and 10-second default deadline as the CLI. Calls wait
+asynchronously; cancelling a call kills its SQLite child. History access checks
+the `context_query` permission against the configured database path.
+
+The database defaults to the same location as the CLI. Set trusted paths in
+plugin options rather than model tool arguments:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [{
+    "package": "/absolute/path/to/opencode-simple-context",
+    "options": {
+      "database": "/absolute/path/to/opencode.db",
+      "nodePath": "/absolute/path/to/node"
+    }
+  }]
+}
+```
+
+Without `nodePath`, the plugin uses `OPENCODE_CONTEXT_NODE` or `node` on PATH,
+not OpenCode's executable. An unavailable or incompatible Node fails the query;
+there is no less-protected fallback. The host never imports `node:sqlite`.
+
+The package root still exports the existing `executeReadQuery` JavaScript API.
+The plugin is a separate `opencode-simple-context/server` export.
+The SDK is a development-only type contract; neither entrypoint adds runtime
+dependencies.
+
+### CLI
 
 ```sh
 git clone <repository-url>
@@ -29,6 +79,21 @@ opencode-context --version
 ```
 
 Don't want to link? `node src/cli.js` works the same.
+
+### Verify
+
+```sh
+npm test
+npm run test:package
+npm run test:package -- --opencode
+git diff --check
+```
+
+The package smoke test installs the packed artifact in a temporary directory and
+queries synthetic history through its CLI, JavaScript API, and plugin tools.
+The optional `--opencode` check additionally loads it in a private OpenCode
+server. It does not change your OpenCode configuration or query live history.
+Set `OPENCODE_CONTEXT_TEST_OPENCODE` to test a specific OpenCode executable.
 
 ## Quick start
 

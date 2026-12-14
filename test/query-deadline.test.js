@@ -16,9 +16,14 @@ test("CLI kills a query that never yields a result and remains usable afterwards
 })
 
 test("CLI rejects invalid query deadlines", () => {
-  for (const value of ["0", "-1", "1.5", "NaN", "600001"]) {
+  for (const value of ["0", "-1", "1.5", "NaN", "10001"]) {
     const result = runDb("SELECT 1", { args: ["--timeout-ms", value] })
     assert.notEqual(result.status, 0)
-    assert.match(result.stderr, /--timeout-ms must be an integer/)
+    assert.match(result.stderr, /--timeout-ms must be an integer between 1 and 10000/)
   }
+})
+
+test("CLI accepts the maximum query deadline", () => {
+  const result = runDb("SELECT 1 AS value", { args: ["--timeout-ms", "10000"] })
+  assert.equal(result.status, 0, result.stderr)
 })

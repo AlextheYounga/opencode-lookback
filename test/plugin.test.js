@@ -107,7 +107,7 @@ test("plugin validates options and fails clearly when the configured Node cannot
   const app = await load()
   for (const input of [
     { format: "xml" }, { maxChars: 299 }, { maxChars: 100001 }, { maxChars: 1.5 },
-    { timeoutMs: 0 }, { timeoutMs: 600001 },
+    { timeoutMs: 0 }, { timeoutMs: 10001 },
   ]) {
     await assert.rejects(app.execute("context_query", { sql: "SELECT 1", ...input }), /must be/)
   }

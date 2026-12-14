@@ -115,7 +115,7 @@ literals escape a quote by doubling it; never interpolate unescaped search text.
 - Limits bound returned context and retained result rows, not SQLite's internal
   sorting/join work or allocation of a single enormous SQL expression. Keep
   queries selective and project short strings at the database boundary.
-- CLI queries are killed after 10 seconds by default. `--timeout-ms N` accepts
-  1–600,000 ms, including query-process startup and serialization. Prefer a
+- CLI queries are killed after 10 seconds. `--timeout-ms N` accepts
+  1–10,000 ms, including query-process startup and serialization. Prefer a
   narrower query to a longer deadline. The synchronous JavaScript API has no
   automatic cancellation.

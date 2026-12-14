@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs"
 import { DEFAULT_MAX_CHARS, MAX_CHARS, OUTPUT_FORMATS } from "./serialize.js"
-import { DEFAULT_TIMEOUT_MS, resolveDatabasePath, SCHEMA_SQL, validateQueryOption } from "./query-options.js"
+import { DEFAULT_TIMEOUT_MS, MAX_TIMEOUT_MS, resolveDatabasePath, SCHEMA_SQL, validateQueryOption } from "./query-options.js"
 import { runQuerySync } from "./query-process.js"
 
 const { version } = JSON.parse(
@@ -116,7 +116,7 @@ Options:
   --raw             Return selected rows as JSON without semantic rendering
   --format FORMAT   Default: auto (conversation text as Markdown; other rows compact)
   --max-chars N     Bound every output format (default: ${DEFAULT_MAX_CHARS}, maximum: ${MAX_CHARS})
-  --timeout-ms N    Kill a query exceeding N ms (default: 10000, maximum: 600000)
+  --timeout-ms N    Kill a query exceeding N ms (default: ${DEFAULT_TIMEOUT_MS}, maximum: ${MAX_TIMEOUT_MS})
   --help, -h        Show help
   --version, -v     Show version
 `

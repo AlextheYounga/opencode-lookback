@@ -209,10 +209,10 @@ and aggregates. On expiry the process is killed, no partial result is printed,
 and the command exits unsuccessfully.
 
 ```sh
-opencode-context db "SELECT count(*) FROM session_message" --timeout-ms 30000
+opencode-context db "SELECT count(*) FROM session_message" --timeout-ms 5000
 ```
 
-`--timeout-ms` accepts 1–600,000 milliseconds. Output limits do not cap SQLite's
+`--timeout-ms` accepts 1–10,000 milliseconds. Output limits do not cap SQLite's
 memory use or the allocation of a single large expression; keep queries selective.
 The synchronous JavaScript `executeReadQuery()` API does **not** impose a deadline.
 Its callback receives SQLite INTEGER values as BigInts; the serializer handles

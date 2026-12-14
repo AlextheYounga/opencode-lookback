@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { DEFAULT_MAX_CHARS, MAX_CHARS, OUTPUT_FORMATS } from "./serialize.js"
 
 export const DEFAULT_TIMEOUT_MS = 10000
-export const MAX_TIMEOUT_MS = 600000
+export const MAX_TIMEOUT_MS = 10000
 export const SCHEMA_SQL = `SELECT s.name || '(' || group_concat(p.name || ' ' || p.type, ', ') || ')' AS text
   FROM sqlite_schema s JOIN pragma_table_info(s.name) p
   WHERE s.type IN ('table', 'view') AND s.name NOT LIKE 'sqlite_%'
@@ -24,7 +24,7 @@ export function validateQueryOption(name, value) {
     throw new Error(`--max-chars must be an integer between 300 and ${MAX_CHARS}`)
   }
   if (name === "timeoutMs" && (!Number.isInteger(value) || value < 1 || value > MAX_TIMEOUT_MS)) {
-    throw new Error("--timeout-ms must be an integer between 1 and 600000")
+    throw new Error(`--timeout-ms must be an integer between 1 and ${MAX_TIMEOUT_MS}`)
   }
   return value
 }

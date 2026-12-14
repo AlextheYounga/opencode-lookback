@@ -124,7 +124,7 @@ space for truncation metadata. Later rows that exceed the remaining budget are
 omitted rather than shortening already-selected rows to make room.
 
 CLI queries run in a separate process with a default 10,000 ms deadline,
-including startup and serialization. `--timeout-ms` accepts 1–600,000 ms. On
+including startup and serialization. `--timeout-ms` accepts 1–10,000 ms. On
 expiry the child is killed and the CLI returns a nonzero exit status without
 partial stdout. This bounds elapsed execution, not peak memory usage. The
 synchronous JavaScript API remains caller-managed and has no built-in deadline.

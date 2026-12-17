@@ -4,7 +4,7 @@ import { DEFAULT_MAX_CHARS, MAX_CHARS, OUTPUT_FORMATS } from "./serialize.js"
 import { DEFAULT_TIMEOUT_MS, MAX_TIMEOUT_MS, resolveDatabasePath, SCHEMA_SQL } from "./query-options.js"
 import { runQuery } from "./query-process.js"
 
-const skillURL = new URL("../skills/opencode-context/SKILL.md", import.meta.url)
+const skillURL = new URL("../skills/opencode-lookback/SKILL.md", import.meta.url)
 const outputProperties = {
   format: { type: "string", enum: OUTPUT_FORMATS, default: "auto" },
   maxChars: { type: "integer", minimum: 300, maximum: MAX_CHARS, default: DEFAULT_MAX_CHARS },
@@ -15,7 +15,7 @@ const outputProperties = {
 // the entire SDK dependency graph into the CLI package at runtime.
 /** @type {import("@opencode/plugin").Plugin.Plugin} */
 const plugin = {
-  id: "opencode-simple-context",
+  id: "opencode-lookback",
   async setup(ctx) {
     const database = ctx.options.database ?? resolveDatabasePath()
     const nodePath = ctx.options.nodePath ?? process.env.OPENCODE_CONTEXT_NODE ?? "node"
@@ -28,8 +28,8 @@ const plugin = {
     const content = await readFile(skillURL, "utf8")
     await ctx.skill.transform((editor) => {
       editor.add(/** @type {import("@opencode/plugin").Skill.Info} */ ({
-        id: "opencode-context",
-        name: "opencode-context",
+        id: "opencode-lookback",
+        name: "opencode-lookback",
         description: "Query prior OpenCode sessions with small, iterative read-only SQL queries.",
         path: fileURLToPath(skillURL),
         content: content.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, ""),

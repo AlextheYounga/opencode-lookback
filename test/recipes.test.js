@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { runDbJson } from "./support/db-command.js"
 
 function recipe(name) {
-  return readFileSync(new URL(`../skills/opencode-context/references/${name}.sql`, import.meta.url), "utf8")
+  return readFileSync(new URL(`../skills/opencode-lookback/references/${name}.sql`, import.meta.url), "utf8")
 }
 
 test("V2 search finds user and assistant text only in the selected worktree", () => {

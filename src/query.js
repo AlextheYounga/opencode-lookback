@@ -18,7 +18,7 @@ const restrictedTables = new Set([
 export function executeReadQuery(databasePath, sql, consume) {
   if (typeof DatabaseSync.prototype.enableDefensive !== "function"
     || typeof DatabaseSync.prototype.setAuthorizer !== "function") {
-    throw new Error("opencode-context requires Node.js 24.12+ (25.x requires 25.1+)")
+    throw new Error("opencode-lookback requires Node.js 24.12+ (25.x requires 25.1+)")
   }
   if (typeof sql !== "string" || sql.trim() === "") {
     throw new Error("SQL query must not be empty")

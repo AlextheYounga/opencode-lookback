@@ -7,7 +7,7 @@ sessions into model context. OpenCode's raw database records contain useful
 conversation text alongside repeated identifiers, JSON wrappers, lifecycle
 records, accounting data, and other metadata.
 
-The `opencode-context db` command gives the agent arbitrary read-only SQL instead of a
+The `opencode-lookback db` command gives the agent arbitrary read-only SQL instead of a
 fixed search language. The agent can start with cheap discovery queries, inspect
 small matching excerpts, and selectively expand only promising context. Results
 are compact, faithful to the query, and bounded across the complete response.
@@ -36,7 +36,7 @@ later result.
 
 ## Scope
 
-The public boundaries are the `opencode-context db` command and native OpenCode
+The public boundaries are the `opencode-lookback db` command and native OpenCode
 server-plugin tools `context_schema` and `context_query`.
 It includes schema inspection, arbitrary read-only SQL, compact tabular output,
 explicit conversation rendering, response-wide limits, and follow-up queries.
@@ -115,7 +115,7 @@ stops when the response fills. Omitted-row counts are explicitly lower bounds
 when the unread remainder has not been counted. Zero-based clipped-cell
 coordinates identify values that need a narrower follow-up query. This bounds
 retained result rows, not SQLite's internal query execution or individual value
-allocations. The CLI's `db schema` helper and bundled `opencode-context` skill
+allocations. The CLI's `db schema` helper and bundled `opencode-lookback` skill
 guide schema discovery and progressive queries without prescribing search SQL.
 
 Values that fit are retained in full, without an independent per-cell quota.
@@ -150,7 +150,7 @@ Examples:
 
 Rule: #supports-progressive-retrieval
 Requirement: An agent can locate a relevant passage cheaply and expand only that passage in a later query.
-Experiment: Configure `opencode-context db` to use the isolated conversation fixture. Query schema and text records for a distinctive passage, requesting short excerpts and stable identifiers. Use one returned identifier in a second command invocation to retrieve a small chronological message window around the match.
+Experiment: Configure `opencode-lookback db` to use the isolated conversation fixture. Query schema and text records for a distinctive passage, requesting short excerpts and stable identifiers. Use one returned identifier in a second command invocation to retrieve a small chronological message window around the match.
 Expected: The first response identifies the correct passage and source without returning either complete session. The second response contains the selected surrounding messages in source order and excludes distant conversation content.
 Rejects: A command that dumps matching sessions, removes the identifiers needed for refinement, or returns an incorrectly ordered context window.
 
@@ -158,7 +158,7 @@ Rejects: A command that dumps matching sessions, removes the identifiers needed 
 
 Rule: #supports-agent-chosen-reads
 Requirement: Agents can express useful database reads beyond predefined search filters.
-Experiment: Through `opencode-context db`, run fixture queries that join conversation records, extract JSON-backed values, aggregate role counts, and select custom aliases with filters and ordering. Compare results to independently fixed expectations derived from the fixture.
+Experiment: Through `opencode-lookback db`, run fixture queries that join conversation records, extract JSON-backed values, aggregate role counts, and select custom aliases with filters and ordering. Compare results to independently fixed expectations derived from the fixture.
 Expected: Every query succeeds and returns the expected rows with selected aliases, SQLite value types, column order, and row order preserved.
 Rejects: A canned search interface, a serializer that loses types or aliases, or a query layer that silently changes requested ordering.
 
@@ -174,7 +174,7 @@ Rejects: A renamed JSON dump, prose that rewrites source text, missing message c
 
 Rule: #bounds-the-complete-response
 Requirement: Broad reads cannot unexpectedly consume unbounded model context.
-Experiment: Through `opencode-context db`, query a disposable fixture containing enough rows to exceed the response budget and a first text value larger than the complete response budget. Inspect the complete serialized response, then issue a narrower follow-up query using information retained in the truncated result.
+Experiment: Through `opencode-lookback db`, query a disposable fixture containing enough rows to exceed the response budget and a first text value larger than the complete response budget. Inspect the complete serialized response, then issue a narrower follow-up query using information retained in the truncated result.
 Expected: The complete response stays within its configured budget, distinguishes omitted rows from clipped values, and enables the follow-up query to retrieve specifically omitted content.
 Rejects: Per-row limits that permit an oversized total response, silent omission, malformed clipping, or truncation that leaves no practical refinement path.
 
@@ -182,6 +182,6 @@ Rejects: Per-row limits that permit an oversized total response, silent omission
 
 Rule: #enforces-read-only-access
 Requirement: Arbitrary SQL access never grants database write capability.
-Experiment: Invoke `opencode-context db` against a disposable fixture with data writes, schema writes, write-capable pragmas, attachment or extension mechanisms, and multiple statements that combine a read with a write. After every attempt, inspect the fixture through an independent read-only connection and run a valid read through the command.
+Experiment: Invoke `opencode-lookback db` against a disposable fixture with data writes, schema writes, write-capable pragmas, attachment or extension mechanisms, and multiple statements that combine a read with a write. After every attempt, inspect the fixture through an independent read-only connection and run a valid read through the command.
 Expected: Every unsafe input fails, fixture schema and records remain byte-for-byte logically unchanged, and valid reads continue to return the original data.
 Rejects: Prefix-only validation, partial execution before rejection, a nominally read-only command backed by a writable connection, or failure that corrupts subsequent reads.

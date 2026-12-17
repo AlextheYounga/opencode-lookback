@@ -20,9 +20,9 @@ const run = (command, args, options = {}) => execFileSync(command, args, {
 try {
   const [{ filename }] = JSON.parse(run(npm, ["pack", "--json", "--pack-destination", directory], { cwd: root }))
   run(npm, ["install", "--ignore-scripts", "--no-audit", "--no-fund", join(directory, filename)], { cwd: project })
-  const installed = join(project, "node_modules", "opencode-simple-context")
-  const cliOutput = run(process.execPath, [
-    join(installed, "src", "cli.js"), "db", "SELECT 42 AS value",
+  const installed = join(project, "node_modules", "opencode-lookback")
+  const cliOutput = run(join(project, "node_modules", ".bin", process.platform === "win32" ? "opencode-lookback.cmd" : "opencode-lookback"), [
+    "db", "SELECT 42 AS value",
     "--database", fixturePath, "--format", "json",
   ])
   assert.deepEqual(JSON.parse(cliOutput), [{ value: 42 }])
@@ -31,8 +31,8 @@ try {
   const probe = `
     import assert from "node:assert/strict"
     import { readFile } from "node:fs/promises"
-    import { executeReadQuery } from "opencode-simple-context"
-    import plugin from "opencode-simple-context/server"
+    import { executeReadQuery } from "opencode-lookback"
+    import plugin from "opencode-lookback/server"
     const database = process.env.SYNTHETIC_DB
     assert.deepEqual(executeReadQuery(database, "SELECT 42 AS value").rows, [[42]])
     const tools = new Map()
@@ -48,7 +48,7 @@ try {
     assert.deepEqual(JSON.parse(content), [{ value: 42 }])
     const schema = await tools.get("context_schema").execute({}, { signal: new AbortController().signal })
     assert.match(schema.content, /session_message/)
-    const skill = skills.get("opencode-context")
+    const skill = skills.get("opencode-lookback")
     assert.match(skill.content, /context_query/)
     const recipe = await readFile(new URL("./references/search-v2.sql", "file://" + skill.path), "utf8")
     assert.match(recipe, /session_message/)
@@ -84,7 +84,7 @@ try {
       let loaded
       for (let attempt = 0; attempt < 100; attempt++) {
         const plugins = await client.plugin.list({ location })
-        loaded = plugins.data.find((entry) => entry.id === "opencode-simple-context")
+        loaded = plugins.data.find((entry) => entry.id === "opencode-lookback")
         if (loaded) break
         await new Promise((resolve) => setTimeout(resolve, 100))
       }
@@ -92,7 +92,7 @@ try {
       assert.equal(loaded.state.status, "active", JSON.stringify(loaded))
       assert.equal(loaded.features.server, true)
       const skills = await client.skill.list({ location })
-      assert.ok(skills.data.some((skill) => skill.id === "opencode-context"))
+      assert.ok(skills.data.some((skill) => skill.id === "opencode-lookback"))
       console.log(`OpenCode private server: ${loaded.id} active; bundled skill registered`)
     } finally {
       await Service.stop({ file })

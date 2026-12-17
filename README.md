@@ -1,12 +1,18 @@
-# opencode-context
+# opencode-lookback
 
 Most history tools dump everything and let you figure it out. That's backwards.
 Context is precious. You should take what you need and leave the rest alone.
 
-`opencode-context` reads OpenCode conversation history with plain, read-only
+`opencode-lookback` reads OpenCode conversation history with plain, read-only
 SQL. You ask a small question, you get a small answer — rendered as Markdown
 you can actually read, not a JSON envelope you have to apologize for. Every
 response is bounded. The database stays untouched.
+
+Previously named `opencode-simple-context` (with the `opencode-context` CLI and
+skill), the package, CLI, plugin ID, and skill are now named `opencode-lookback`.
+Update existing plugin configuration, imports, commands, and skill references.
+The `context_query` and `context_schema` tools, permission name, and existing
+environment variables remain unchanged.
 
 No fixed search language. No embeddings. No magic. Just SQL, which you already
 know, and restraint, which most tools lack.
@@ -26,15 +32,15 @@ For a local checkout, install dependencies and add the directory to
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["/absolute/path/to/opencode-simple-context"]
+  "plugins": ["/absolute/path/to/opencode-lookback"]
 }
 ```
 
 Once published to npm, the package name can replace the local path:
-`"plugins": ["opencode-simple-context"]`.
+`"plugins": ["opencode-lookback"]`.
 
 The plugin registers `context_schema`, `context_query`, and the bundled
-`opencode-context` skill. Both tools accept `format`, `maxChars`, and `timeoutMs`;
+`opencode-lookback` skill. Both tools accept `format`, `maxChars`, and `timeoutMs`;
 `context_query` also requires `sql`. They use the same output formats, budgets,
 read-only protections, and 10-second default deadline as the CLI. Calls wait
 asynchronously; cancelling a call kills its SQLite child. History access checks
@@ -47,7 +53,7 @@ plugin options rather than model tool arguments:
 {
   "$schema": "https://opencode.ai/config.json",
   "plugins": [{
-    "package": "/absolute/path/to/opencode-simple-context",
+    "package": "/absolute/path/to/opencode-lookback",
     "options": {
       "database": "/absolute/path/to/opencode.db",
       "nodePath": "/absolute/path/to/node"
@@ -61,7 +67,7 @@ not OpenCode's executable. An unavailable or incompatible Node fails the query;
 there is no less-protected fallback. The host never imports `node:sqlite`.
 
 The package root still exports the existing `executeReadQuery` JavaScript API.
-The plugin is a separate `opencode-simple-context/server` export.
+The plugin is a separate `opencode-lookback/server` export.
 The SDK is a development-only type contract; neither entrypoint adds runtime
 dependencies.
 
@@ -69,13 +75,13 @@ dependencies.
 
 ```sh
 git clone <repository-url>
-cd opencode-simple-context
+cd opencode-lookback
 npm install
 npm link
 ```
 
 ```sh
-opencode-context --version
+opencode-lookback --version
 ```
 
 Don't want to link? `node src/cli.js` works the same.
@@ -104,21 +110,21 @@ It reads the database where OpenCode puts it:
 Start by looking at the shape of the thing:
 
 ```sh
-opencode-context db schema
+opencode-lookback db schema
 ```
 
 Concise table and column summaries. Not a wall of DDL. When you do need the
 full definition of a table, ask for it:
 
 ```sh
-opencode-context db "SELECT sql FROM sqlite_schema WHERE name = 'session_message'"
+opencode-lookback db "SELECT sql FROM sqlite_schema WHERE name = 'session_message'"
 ```
 
 Now search. Find where a term appeared, take a short excerpt, keep the address
 so you can come back:
 
 ```sh
-cat <<'SQL' | opencode-context db
+cat <<'SQL' | opencode-lookback db
 SELECT
   s.id AS session_id,
   s.title,
@@ -154,7 +160,7 @@ Found something? Expand *just that* with the session ID you already have.
 A small window, a stable order:
 
 ```sh
-opencode-context db "
+opencode-lookback db "
   SELECT seq, type AS role, json_extract(data, '$.text') AS text
   FROM session_message
   WHERE session_id = 'ses_...'
@@ -179,8 +185,8 @@ The default is what an agent — or you — wants to read:
 Integrations that want raw JSON objects can have them:
 
 ```sh
-opencode-context db "SELECT id, title FROM session_v2 LIMIT 3" --raw
-opencode-context db "SELECT count(*) AS sessions FROM session_v2" --format compact
+opencode-lookback db "SELECT id, title FROM session_v2 LIMIT 3" --raw
+opencode-lookback db "SELECT count(*) AS sessions FROM session_v2" --format compact
 ```
 
 Every response is capped at 12,000 characters by default. `--max-chars`
@@ -209,7 +215,7 @@ and aggregates. On expiry the process is killed, no partial result is printed,
 and the command exits unsuccessfully.
 
 ```sh
-opencode-context db "SELECT count(*) FROM session_message" --timeout-ms 5000
+opencode-lookback db "SELECT count(*) FROM session_message" --timeout-ms 5000
 ```
 
 `--timeout-ms` accepts 1–10,000 milliseconds. Output limits do not cap SQLite's
@@ -220,10 +226,10 @@ safe-number conversion and exact decimal strings at the output boundary.
 
 ## Retrieval recipes
 
-The [agent skill](skills/opencode-context/SKILL.md) includes tested SQL recipes
+The [agent skill](skills/opencode-lookback/SKILL.md) includes tested SQL recipes
 for legacy history and V2 user/assistant text, worktree scoping, and expansion
 into neighboring messages. Inspect your schema first, then edit the literals
-in the recipe and pipe it into `opencode-context db`.
+in the recipe and pipe it into `opencode-lookback db`.
 
 This CLI complements [context-mode](https://github.com/mksglu/context-mode): it
 queries existing OpenCode history directly. It does not intercept tool output,
@@ -235,8 +241,8 @@ Resolution order: `--database PATH`, then `OPENCODE_DB_PATH`, then
 `$XDG_DATA_HOME`, then the default. Boring, predictable, done.
 
 ```sh
-opencode-context db schema --database ./opencode-test.db
-OPENCODE_DB_PATH=./opencode-test.db opencode-context db "SELECT count(*) FROM session_v2"
+opencode-lookback db schema --database ./opencode-test.db
+OPENCODE_DB_PATH=./opencode-test.db opencode-lookback db "SELECT count(*) FROM session_v2"
 ```
 
 ## Safety
@@ -263,7 +269,7 @@ No private fixture or real conversation history is required or read.
 
 Going further:
 
-- [`skills/opencode-context/SKILL.md`](skills/opencode-context/SKILL.md) —
+- [`skills/opencode-lookback/SKILL.md`](skills/opencode-lookback/SKILL.md) —
   retrieval guidance for agents.
 - [`docs/specs/context-query-tool.md`](docs/specs/context-query-tool.md) — the
   specification and its executable core scenarios.

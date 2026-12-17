@@ -23,7 +23,7 @@ export function runDb(sql, options = {}) {
     status: result.status,
     stdout: result.stdout,
     stderr: result.stderr,
-    command: `opencode-context ${args.map(quoteArgument).join(" ")}`,
+    command: `opencode-lookback ${args.map(quoteArgument).join(" ")}`,
   }
 }
 
@@ -45,7 +45,7 @@ export function runDbJson(sql, options = {}) {
   try {
     return JSON.parse(output)
   } catch (error) {
-    throw new Error(`opencode-context db returned invalid compact JSON:\n${output}`, {
+    throw new Error(`opencode-lookback db returned invalid compact JSON:\n${output}`, {
       cause: error,
     })
   }

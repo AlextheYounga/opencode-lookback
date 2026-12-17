@@ -1,6 +1,6 @@
 ---
-name: opencode-context
-description: Query prior OpenCode sessions for relevant context with small, iterative read-only SQL queries through opencode-context. Use for previous sessions, earlier conversations, past decisions, cross-session context, session history, or the OpenCode database.
+name: opencode-lookback
+description: Query prior OpenCode sessions for relevant context with small, iterative read-only SQL queries through opencode-lookback. Use for previous sessions, earlier conversations, past decisions, cross-session context, session history, or the OpenCode database.
 ---
 
 # Retrieve only the context you need
@@ -11,7 +11,7 @@ tools by name before calling them. Prefer these tools over shell commands.
 Tool options `format`, `maxChars`, and `timeoutMs` correspond to the CLI flags
 below. Database and Node paths are trusted plugin configuration, not tool inputs.
 
-Without the plugin, use `opencode-context db '<SQL>'`. When working from this checkout, use
+Without the plugin, use `opencode-lookback db '<SQL>'`. When working from this checkout, use
 `node src/cli.js db '<SQL>'`. Set `--database PATH` or `OPENCODE_DB_PATH` to
 select a fixture or non-default database. Never mutate the source.
 
@@ -20,7 +20,7 @@ can answer the question more cheaply than database search.
 
 ## Discover, search, expand
 
-1. Run `context_schema` (CLI: `opencode-context db schema`). Schema is version-dependent; do not assume
+1. Run `context_schema` (CLI: `opencode-lookback db schema`). Schema is version-dependent; do not assume
    that legacy and V2 tables contain the same sessions.
 2. Inspect a chosen table's definition with
    `SELECT sql FROM sqlite_schema WHERE name = 'session_message'`.
@@ -56,7 +56,7 @@ LIMIT 8
 ## Tested recipes
 
 After checking the schema, edit the literal values in the `parameters` CTE of
-the appropriate recipe and pipe the SQL into `opencode-context db`:
+the appropriate recipe and pipe the SQL into `opencode-lookback db`:
 
 - [search-v2.sql](references/search-v2.sql): user text and assistant text entries,
   restricted to one session directory. Reasoning, tools, and lifecycle events

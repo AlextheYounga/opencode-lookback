@@ -44,7 +44,7 @@ test("plugin tools discover synthetic history and return the same bounded output
   }
   assert.equal(approvals[0].action, "context_query")
   assert.deepEqual(approvals[0].resources, [fixturePath])
-  const skill = app.skills.get("opencode-context")
+  const skill = app.skills.get("opencode-lookback")
   assert.match(skill.content, /context_schema/)
   assert.match(skill.content, /context_query/)
   assert.doesNotMatch(skill.content, /^---/)

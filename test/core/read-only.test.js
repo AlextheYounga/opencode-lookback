@@ -9,7 +9,7 @@ import { snapshotDatabase } from "../support/fixture.js"
 
 // doc: docs/specs/context-query-tool.md#rejects-every-attempted-database-mutation
 test("rejects_every_attempted_database_mutation", (context) => {
-  const directory = mkdtempSync(join(tmpdir(), "opencode-context-test-"))
+  const directory = mkdtempSync(join(tmpdir(), "opencode-lookback-test-"))
   const database = join(directory, "fixture.db")
   copyFileSync(fixturePath, database)
   context.after(() => rmSync(directory, { recursive: true, force: true }))

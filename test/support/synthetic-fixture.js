@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { DatabaseSync } from "node:sqlite"
 
-const directory = mkdtempSync(join(tmpdir(), "opencode-context-fixture-"))
+const directory = mkdtempSync(join(tmpdir(), "opencode-lookback-fixture-"))
 export const fixturePath = join(directory, "history.db")
 process.on("exit", () => rmSync(directory, { recursive: true, force: true }))
 

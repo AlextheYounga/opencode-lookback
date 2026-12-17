@@ -34,7 +34,7 @@ async function main(args) {
   const sql = parsed.schema ? SCHEMA_SQL : parsed.query ?? readQueryFromStdin()
   const [major, minor] = process.versions.node.split(".").map(Number)
   if (major < 24 || (major === 24 && minor < 12) || (major === 25 && minor < 1)) {
-    throw new Error("opencode-context requires Node.js 24.12+ (25.x requires 25.1+)")
+    throw new Error("opencode-lookback requires Node.js 24.12+ (25.x requires 25.1+)")
   }
   process.stdout.write(runQuerySync({ ...parsed, sql }))
 }
@@ -100,16 +100,16 @@ function readQueryFromStdin() {
 }
 
 function helpText() {
-  return `opencode-context
+  return `opencode-lookback
 
 Usage:
-  opencode-context db <query> [--format ${OUTPUT_FORMATS.join("|")}] [--max-chars N]
-  opencode-context db path
-  opencode-context db schema [--database PATH]
+  opencode-lookback db <query> [--format ${OUTPUT_FORMATS.join("|")}] [--max-chars N]
+  opencode-lookback db path
+  opencode-lookback db schema [--database PATH]
 
 Retrieval: inspect schema, select IDs and substr(text, ...) excerpts, then
 query a small chronological window around a chosen match. Use ORDER BY and
-LIMIT/OFFSET for stable paging. See skills/opencode-context/SKILL.md.
+LIMIT/OFFSET for stable paging. See skills/opencode-lookback/SKILL.md.
 
 Options:
   --database PATH   Query a specific SQLite database

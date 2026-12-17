@@ -7,7 +7,7 @@ import { test } from "node:test"
 import { fixturePath, runDb, runDbJson } from "./support/db-command.js"
 
 test("rejects reads from credential tables while preserving conversation access", (context) => {
-  const directory = mkdtempSync(join(tmpdir(), "opencode-context-policy-"))
+  const directory = mkdtempSync(join(tmpdir(), "opencode-lookback-policy-"))
   const database = join(directory, "fixture.db")
   copyFileSync(fixturePath, database)
   context.after(() => rmSync(directory, { recursive: true, force: true }))

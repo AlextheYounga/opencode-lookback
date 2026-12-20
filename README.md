@@ -226,10 +226,11 @@ safe-number conversion and exact decimal strings at the output boundary.
 
 ## Retrieval recipes
 
-The [agent skill](skills/opencode-lookback/SKILL.md) includes tested SQL recipes
-for legacy history and V2 user/assistant text, worktree scoping, and expansion
-into neighboring messages. Inspect your schema first, then edit the literals
-in the recipe and pipe it into `opencode-lookback db`.
+The [agent skill](skills/opencode-lookback/SKILL.md) embeds tested SQL recipes
+directly in `SKILL.md`, so they remain available when the skill is registered by
+a global MCP server. They cover legacy history and V2 user/assistant text,
+worktree scoping, and expansion into neighboring messages. Inspect your schema
+first, then edit the literals in the recipe and pipe it into `opencode-lookback db`.
 
 This CLI complements [context-mode](https://github.com/mksglu/context-mode): it
 queries existing OpenCode history directly. It does not intercept tool output,

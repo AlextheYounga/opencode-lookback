@@ -56,16 +56,94 @@ LIMIT 8
 ## Tested recipes
 
 After checking the schema, edit the literal values in the `parameters` CTE of
-the appropriate recipe and pipe the SQL into `opencode-lookback db`:
+the appropriate recipe and pipe the SQL into `opencode-lookback db`. The recipes
+are embedded here so the skill is self-contained when registered by a global
+MCP server.
 
-- [search-v2.sql](references/search-v2.sql): user text and assistant text entries,
-  restricted to one session directory. Reasoning, tools, and lifecycle events
-  are excluded. Each assistant entry retains its `content_index`.
-- [window-v2.sql](references/window-v2.sql): one neighboring user/assistant
-  message on either side of the returned `session_id` and `seq`. Uses row
-  positions rather than assuming sequences are contiguous.
-- [search-legacy.sql](references/search-legacy.sql): text parts for user and
-  assistant messages in one session directory, with part IDs for expansion.
+### Search V2 user and assistant text
+
+Restrict search to one session directory. Reasoning, tools, and lifecycle events
+are excluded. Each assistant entry retains its `content_index`.
+
+```sql
+/* Edit these literals after inspecting the local schema. */
+WITH parameters(directory, term) AS (VALUES ('/work/main', 'deployment')),
+texts AS (
+  SELECT m.id AS message_id, m.session_id, m.seq, m.time_created,
+         m.type AS role, -1 AS content_index,
+         json_extract(m.data, '$.text') AS text
+  FROM session_message m JOIN session_v2 s ON s.id = m.session_id, parameters p
+  WHERE s.directory = p.directory AND m.type = 'user'
+    AND json_type(m.data, '$.text') = 'text'
+  UNION ALL
+  SELECT m.id, m.session_id, m.seq, m.time_created,
+         m.type, CAST(c.key AS INTEGER), json_extract(c.value, '$.text')
+  FROM session_message m JOIN session_v2 s ON s.id = m.session_id,
+       json_each(m.data, '$.content') c, parameters p
+  WHERE s.directory = p.directory AND m.type = 'assistant'
+    AND json_extract(c.value, '$.type') = 'text'
+    AND json_type(c.value, '$.text') = 'text'
+)
+SELECT session_id, message_id, seq, time_created, content_index, role,
+       substr(text, max(1, instr(lower(text), lower(p.term)) - 100), 320) AS text
+FROM texts, parameters p
+WHERE instr(lower(text), lower(p.term)) > 0
+ORDER BY time_created, message_id, content_index
+LIMIT 8;
+```
+
+### Expand neighboring V2 messages
+
+Return one neighboring user/assistant message on either side of the returned
+`session_id` and `seq`. Uses row positions rather than assuming sequences are
+contiguous.
+
+```sql
+/* Use session_id and seq returned by search; seq need not be contiguous. */
+WITH parameters(session_id, anchor_seq) AS (VALUES ('v2_main', 20)),
+numbered AS (
+  SELECT m.*, row_number() OVER (ORDER BY m.seq, m.id) AS position
+  FROM session_message m, parameters p
+  WHERE m.session_id = p.session_id AND m.type IN ('user', 'assistant')
+), anchor AS (
+  SELECT position FROM numbered, parameters p WHERE seq = p.anchor_seq
+), neighbors AS (
+  SELECT n.* FROM numbered n, anchor a
+  WHERE n.position BETWEEN a.position - 1 AND a.position + 1
+), texts AS (
+  SELECT id AS message_id, seq, type AS role, -1 AS content_index,
+         json_extract(data, '$.text') AS text
+  FROM neighbors WHERE type = 'user' AND json_type(data, '$.text') = 'text'
+  UNION ALL
+  SELECT n.id, n.seq, n.type, CAST(c.key AS INTEGER), json_extract(c.value, '$.text')
+  FROM neighbors n, json_each(n.data, '$.content') c
+  WHERE n.type = 'assistant' AND json_extract(c.value, '$.type') = 'text'
+    AND json_type(c.value, '$.text') = 'text'
+)
+SELECT message_id, seq, content_index, role, substr(text, 1, 1200) AS text
+FROM texts ORDER BY seq, message_id, content_index;
+```
+
+### Search legacy text parts
+
+Find text parts for user and assistant messages in one session directory, with
+part IDs for expansion.
+
+```sql
+WITH parameters(directory, term) AS (VALUES ('/work/main', 'semantic renderer'))
+SELECT p.session_id, p.message_id, p.id AS part_id, p.time_created,
+       json_extract(m.data, '$.role') AS role,
+       substr(json_extract(p.data, '$.text'),
+         max(1, instr(lower(json_extract(p.data, '$.text')), lower(q.term)) - 100), 320) AS text
+FROM part p JOIN message m ON m.id = p.message_id
+JOIN session s ON s.id = p.session_id, parameters q
+WHERE s.directory = q.directory
+  AND json_extract(m.data, '$.role') IN ('user', 'assistant')
+  AND json_extract(p.data, '$.type') = 'text'
+  AND instr(lower(json_extract(p.data, '$.text')), lower(q.term)) > 0
+ORDER BY p.time_created, p.id
+LIMIT 8;
+```
 
 The sample directory `/work/main` and session `v2_main` are synthetic examples,
 not local defaults. Substitute real values, escaping SQL quotes by doubling

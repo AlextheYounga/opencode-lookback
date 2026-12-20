@@ -30,7 +30,6 @@ try {
   // Resolve package exports from the installation, not this workspace.
   const probe = `
     import assert from "node:assert/strict"
-    import { readFile } from "node:fs/promises"
     import { executeReadQuery } from "opencode-lookback"
     import plugin from "opencode-lookback/server"
     const database = process.env.SYNTHETIC_DB
@@ -50,9 +49,11 @@ try {
     assert.match(schema.content, /session_message/)
     const skill = skills.get("opencode-lookback")
     assert.match(skill.content, /context_query/)
-    const recipe = await readFile(new URL("./references/search-v2.sql", "file://" + skill.path), "utf8")
-    assert.match(recipe, /session_message/)
-    console.log("Installed package: root API, CLI, plugin tools, skill and recipe passed")
+    assert.ok(skill.content.includes("FROM session_message m JOIN session_v2 s"))
+    assert.ok(skill.content.includes("row_number() OVER"))
+    assert.ok(skill.content.includes("FROM part p JOIN message m"))
+    assert.ok(!skill.content.includes("references/"))
+    console.log("Installed package: root API, CLI, plugin tools, self-contained skill and recipes passed")
   `
   writeFileSync(join(project, "probe.mjs"), probe)
   console.log(run(process.execPath, ["probe.mjs"], {

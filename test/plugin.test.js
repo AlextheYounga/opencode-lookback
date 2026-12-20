@@ -47,6 +47,10 @@ test("plugin tools discover synthetic history and return the same bounded output
   const skill = app.skills.get("opencode-lookback")
   assert.match(skill.content, /context_schema/)
   assert.match(skill.content, /context_query/)
+  assert.match(skill.content, /FROM session_message m JOIN session_v2 s/)
+  assert.match(skill.content, /row_number\(\) OVER/)
+  assert.match(skill.content, /FROM part p JOIN message m/)
+  assert.doesNotMatch(skill.content, /references\/(?:search-v2|window-v2|search-legacy)\.sql/)
   assert.doesNotMatch(skill.content, /^---/)
 })
 

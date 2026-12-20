@@ -3,8 +3,18 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { runDbJson } from "./support/db-command.js"
 
+const skill = readFileSync(new URL("../skills/opencode-lookback/SKILL.md", import.meta.url), "utf8")
+const sqlBlocks = [...skill.matchAll(/```sql\r?\n([\s\S]*?)```/g)].map((match) => match[1])
+const recipeMarkers = {
+  "search-v2": "FROM session_message m JOIN session_v2 s",
+  "window-v2": "row_number() OVER",
+  "search-legacy": "FROM part p JOIN message m",
+}
+
 function recipe(name) {
-  return readFileSync(new URL(`../skills/opencode-lookback/references/${name}.sql`, import.meta.url), "utf8")
+  const sql = sqlBlocks.find((block) => block.includes(recipeMarkers[name]))
+  assert.ok(sql, `Missing ${name} recipe in the bundled skill`)
+  return sql
 }
 
 test("V2 search finds user and assistant text only in the selected worktree", () => {

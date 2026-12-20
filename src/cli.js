@@ -109,7 +109,7 @@ Usage:
 
 Retrieval: inspect schema, select IDs and substr(text, ...) excerpts, then
 query a small chronological window around a chosen match. Use ORDER BY and
-LIMIT/OFFSET for stable paging. See skills/opencode-lookback/SKILL.md.
+LIMIT/OFFSET for stable paging. See the opencode-lookback skill for SQL recipes.
 
 Options:
   --database PATH   Query a specific SQLite database

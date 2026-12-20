@@ -1,6 +1,6 @@
 {
   "name": "opencode-lookback",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Bounded, read-only OpenCode history queries through a CLI and native server plugin",
   "license": "ISC",
   "author": "",
